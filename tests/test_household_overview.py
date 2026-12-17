@@ -31,12 +31,23 @@ def test_token_health_states_and_events(household):
 
     path = get_auth_file_path("alice")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"expires": time.time() + 1800}))
+    current_device = {"device_serial_number": "A1" * 20}  # audible >= 0.13.1, 40-char alphanumeric
+    path.write_text(json.dumps({"expires": time.time() + 1800, "device_info": current_device}))
     _set_authenticated("alice", True)
     assert account_health("alice", manager.get_account("alice"))["state"] == "ok"
 
-    path.write_text(json.dumps({"expires": time.time() - 5 * 3600}))
+    path.write_text(json.dumps({"expires": time.time() - 5 * 3600, "device_info": current_device}))
     assert account_health("alice", manager.get_account("alice"))["state"] == "warn"
+
+    # A legacy 32-char serial can still read the library but cannot get download licenses.
+    path.write_text(json.dumps({
+        "expires": time.time() + 1800,
+        "device_info": {"device_serial_number": "31AAA8B8C9374102997AD168827A3393"},
+    }))
+    legacy = account_health("alice", manager.get_account("alice"))
+    assert legacy["state"] == "err" and legacy["label"] == "Reconnect required"
+    assert legacy["needs_attention"] is True
+    assert "device registration" in legacy["detail"]
 
     _set_authenticated("alice", False)  # revoked
     health = account_health("alice", manager.get_account("alice"))

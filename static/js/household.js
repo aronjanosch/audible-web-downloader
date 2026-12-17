@@ -20,9 +20,14 @@
             const expired = item.state === 'err';
             const card = el('div', 'hh-alert ' + (expired ? 'err' : 'warn'));
             const body = el('div', 'body');
-            const title = expired
-                ? (item.label === 'Not connected' ? `${item.name} has not connected Audible` : `${item.name}'s Audible connection expired`)
-                : `${item.name}'s connection needs a refresh`;
+            let title;
+            if (item.state === 'err') {
+                if (item.label === 'Not connected') title = `${item.name} has not connected Audible`;
+                else if (item.label === 'Reconnect required') title = `${item.name} needs to reconnect Audible`;
+                else title = `${item.name}'s Audible connection expired`;
+            } else {
+                title = `${item.name}'s connection needs a refresh`;
+            }
             body.append(el('b', null, title), el('div', 'sub', item.detail));
             const btn = el('button', 'btn', expired ? 'Send link' : 'Remind now');
             btn.type = 'button';

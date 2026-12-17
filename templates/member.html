@@ -24,7 +24,7 @@
     <div class="member-card" role="region" aria-label="Audible connection">
       <div class="member-status">
         <span class="dot {{ health.state }}" aria-hidden="true"></span>
-        <b>{% if health.state == 'ok' %}Audible is connected{% elif health.state == 'warn' %}Connection needs a refresh{% elif health.label == 'Not connected' %}Connect your Audible account{% else %}Your connection expired{% endif %}</b>
+        <b>{% if health.state == 'ok' %}Audible is connected{% elif health.label == 'Reconnect required' %}Your Audible connection needs reconnecting{% elif health.state == 'warn' %}Connection needs a refresh{% elif health.label == 'Not connected' %}Connect your Audible account{% else %}Your connection expired{% endif %}</b>
       </div>
       <p class="member-note">{% if health.state == 'ok' %}New purchases keep arriving automatically. {{ health.detail }}.{% else %}Reconnect now so new purchases keep arriving. It takes about a minute.{% endif %}</p>
       <a class="btn {% if health.state == 'ok' %}btn-outline-secondary{% else %}btn-primary{% endif %} member-cta" href="{{ url_for('auth.start_login', account_name=account_name) }}">{% if health.label == 'Not connected' %}Connect Audible{% else %}Reconnect Audible{% endif %}</a>
