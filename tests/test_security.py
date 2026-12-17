@@ -189,3 +189,32 @@ def test_account_invite_is_revoked_after_claim(household):
     assert client.post('/invite/account/one-time-token/claim', json={
         'username': 'another', 'password': 'another-password-123',
     }, headers=_csrf(client)).status_code == 403
+
+def test_authenticated_account_can_generate_member_invite_link(household, monkeypatch):
+    _, client, admin, _ = household
+    from utils.db import get_db
+    from utils.config_manager import get_config_manager
+
+    get_db().execute("UPDATE accounts SET authenticated=1 WHERE name='bob'")
+    get_db().commit()
+    _signed_in(client, admin)
+    response = client.post(
+        '/api/accounts/bob/generate-invite-link',
+        headers=_csrf(client),
+    )
+    assert response.status_code == 200
+    invitation_url = response.json['invitation_url']
+    token = get_config_manager().get_account('bob')['pending_invitation_token']
+    assert invitation_url.endswith(f'/invite/account/{token}')
+
+    client.post('/logout', headers=_csrf(client))
+    assert client.get(f'/invite/account/{token}').status_code == 200
+    claim = client.post(f'/invite/account/{token}/claim', json={
+        'username': 'bob', 'password': 'bob-password-123',
+    }, headers=_csrf(client))
+    assert claim.status_code == 200
+    assert claim.json['auth_url'] == '/'
+    monkeypatch.setattr('routes.auth.start_oauth_login', lambda **kwargs: 'test-session')
+    login = client.get('/auth/login/bob')
+    assert login.status_code == 302
+    assert login.headers['Location'].endswith('/auth/login-page/test-session')

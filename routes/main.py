@@ -120,9 +120,8 @@ def generate_account_invite_link(account_name):
     try:
         account_data, region = get_account_or_404(account_name)
 
-        # Check if already authenticated
-        if account_data.get('authenticated'):
-            raise ValidationError('Account is already authenticated')
+        # Existing authenticated accounts still need a household login so their
+        # owner can reconnect Audible without sharing the admin session.
 
         # Generate unique token for this account
         import secrets
