@@ -5,7 +5,7 @@ description = "Self-hosted household web app that backs up Audible purchases int
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "audible>=0.10.0",
+    "audible>=0.13.1",
     "flask>=3.1.2",
     "flask-wtf>=1.2.2",
     "mutagen>=1.47.0",
