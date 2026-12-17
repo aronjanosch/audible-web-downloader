@@ -10,6 +10,9 @@ Schema version history:
                        download_batches, auto_download_rules, scan_cache)
   2 — added library_cache table
   3 — dropped download_queue and download_batches (queue is now in-memory only)
+  4 — household users, account_books, abs_items
+  5 — account_events
+  6 — passwordless reconnect links on accounts
 """
 
 import json
@@ -27,7 +30,7 @@ logger = logging.getLogger(__name__)
 _db_path: Optional[Path] = None
 _local = threading.local()
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _SCHEMA_DDL = """
 PRAGMA journal_mode=WAL;
@@ -42,7 +45,9 @@ CREATE TABLE IF NOT EXISTS accounts (
     auto_dl_default_library  TEXT,
     auto_dl_last_run         TEXT,
     auto_dl_last_run_result  TEXT,
-    pending_invitation_token TEXT
+    pending_invitation_token TEXT,
+    pending_reconnect_token  TEXT,
+    pending_reconnect_expires REAL
 );
 
 CREATE TABLE IF NOT EXISTS auto_download_rules (
@@ -301,6 +306,15 @@ CREATE TABLE IF NOT EXISTS account_events (
 );
 CREATE INDEX IF NOT EXISTS idx_account_events_time ON account_events(created_at);
             """)
+
+        if current_version < 6:
+            # v5 → v6: passwordless reconnect links. Add columns only if missing (fresh DDL
+            # already includes them; legacy installs get them via ALTER TABLE).
+            account_columns = {row["name"] for row in conn.execute("PRAGMA table_info(accounts)")}
+            if "pending_reconnect_token" not in account_columns:
+                conn.execute("ALTER TABLE accounts ADD COLUMN pending_reconnect_token TEXT")
+            if "pending_reconnect_expires" not in account_columns:
+                conn.execute("ALTER TABLE accounts ADD COLUMN pending_reconnect_expires REAL")
 
         # PRAGMA assignments cannot use parameter binding.
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

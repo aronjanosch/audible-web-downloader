@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}Reconnect Audible - {{ account_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block content %}
+<div class="sheet-stage">
+  <div class="sheet" style="max-width:680px">
+    <div class="step-bars" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i></div>
+    <div class="eyebrow">Reconnect Audible</div>
+    <h1 class="sheet-title">Sign in to Audible</h1>
+    <p class="sheet-lead">Refresh the Audible connection for “{{ account_name }}”. No app account is needed.</p>
+    <div class="sheet-note">Log in with your own Amazon/Audible account. Your password never reaches this app; only a revocable device token is stored.</div>
+
+    <div id="step1" {% if not oauth_url %}style="display:none"{% endif %}>
+      <a id="amazonLoginLink" href="{{ oauth_url or '#' }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-lg w-100">Continue to Amazon</a>
+      <p class="auth-note mt-2">Opens Amazon in a new tab. Complete the login there, including 2FA if enabled.</p>
+    </div>
+    <p id="oauthWaiting" class="auth-note" {% if oauth_url %}style="display:none"{% endif %}>Connecting to Amazon…</p>
+
+    <div id="step2" class="auth-field">
+      <label for="responseUrl">After logging in you'll see an error page. This is normal. Paste the full address-bar URL here:</label>
+      <input type="text" class="form-control mb-2" id="responseUrl" placeholder="https://www.amazon.com/ap/maplanding?openid.oa2.authorization_code=...">
+      <div class="form-text mb-3">The URL should contain the "openid.oa2.authorization_code" parameter.</div>
+      <button type="button" class="btn btn-primary btn-lg w-100" id="completeLoginBtn">Complete login</button>
+    </div>
+    <div id="status">
+      <div class="alert d-none" id="statusMessage" role="alert"></div>
+      <div class="text-center"><div class="spinner-border text-primary d-none" id="loadingSpinner" role="status"><span class="visually-hidden">Loading...</span></div></div>
+    </div>
+  </div>
+</div>
+<script>
+const reconnectToken = {{ token|tojson }};
+const sessionId = {{ session_id|tojson }};
+let checkStatusInterval = null;
+
+function showStatus(message, type) {
+    const statusDiv = document.getElementById('statusMessage');
+    statusDiv.className = `alert alert-${type}`;
+    statusDiv.replaceChildren();
+    const icon = document.createElement('i');
+    icon.className = `fas fa-${type === 'success' ? 'check-circle' : type === 'danger' ? 'exclamation-circle' : 'info-circle'} me-2`;
+    statusDiv.append(icon, document.createTextNode(message));
+    statusDiv.classList.remove('d-none');
+}
+
+function csrfHeaders(extra) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+    return Object.assign({'Content-Type': 'application/json', 'X-CSRFToken': csrfToken || ''}, extra || {});
+}
+
+function showOauthLink(url) {
+    const link = document.getElementById('amazonLoginLink');
+    if (link) link.href = url;
+    document.getElementById('step1')?.removeAttribute('style');
+    const waiting = document.getElementById('oauthWaiting');
+    if (waiting) waiting.style.display = 'none';
+}
+
+async function pollOauthUrl() {
+    if ({{ (oauth_url or '')|tojson }}) {
+        showOauthLink({{ (oauth_url or '')|tojson }});
+        return;
+    }
+    try {
+        const response = await fetch(`/reconnect/${encodeURIComponent(reconnectToken)}/oauth-url/${encodeURIComponent(sessionId)}`);
+        if (response.ok) {
+            const data = await response.json();
+            if (data.oauth_url) { showOauthLink(data.oauth_url); return; }
+        }
+    } catch (error) { /* keep polling */ }
+    setTimeout(pollOauthUrl, 600);
+}
+
+function startStatusCheck() {
+    checkStatusInterval = setInterval(checkStatus, 2000);
+}
+
+function checkStatus() {
+    fetch(`/reconnect/${encodeURIComponent(reconnectToken)}/status/${encodeURIComponent(sessionId)}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success !== undefined) {
+                clearInterval(checkStatusInterval);
+                document.getElementById('loadingSpinner')?.classList.add('d-none');
+                if (data.success) {
+                    showStatus(data.message, 'success');
+                    setTimeout(() => { window.location.href = data.redirect || '/'; }, 2000);
+                } else {
+                    showStatus(data.error || 'Authentication failed', 'danger');
+                }
+            }
+        })
+        .catch(error => console.error('Status check error:', error));
+}
+
+document.getElementById('completeLoginBtn')?.addEventListener('click', function () {
+    const responseUrl = document.getElementById('responseUrl').value.trim();
+    if (!responseUrl) {
+        showStatus('Paste the response URL first', 'danger');
+        return;
+    }
+    if (!responseUrl.includes('openid.oa2.authorization_code')) {
+        showStatus('Invalid URL. Make sure it contains the authorization code.', 'warning');
+        return;
+    }
+    showStatus('Processing authentication...', 'info');
+    document.getElementById('loadingSpinner')?.classList.remove('d-none');
+    fetch(`/reconnect/${encodeURIComponent(reconnectToken)}/callback/${encodeURIComponent(sessionId)}`, {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: JSON.stringify({ response_url: responseUrl })
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                startStatusCheck();
+            } else {
+                showStatus(data.error || 'Authentication failed', 'danger');
+                document.getElementById('loadingSpinner')?.classList.add('d-none');
+            }
+        })
+        .catch(error => {
+            showStatus('Network error: ' + error.message, 'danger');
+            document.getElementById('loadingSpinner')?.classList.add('d-none');
+        });
+});
+
+pollOauthUrl();
+window.addEventListener('beforeunload', function () {
+    if (checkStatusInterval) clearInterval(checkStatusInterval);
+});
+</script>
+{% endblock %}

@@ -95,6 +95,7 @@ def create_app():
     from routes.download import download_bp
     from routes.library import library_bp
     from routes.invite import invite_bp
+    from routes.reconnect import reconnect_bp
     from routes.importer import importer_bp
     from routes.scheduler import scheduler_bp
     from routes.books import books_bp
@@ -107,6 +108,7 @@ def create_app():
     app.register_blueprint(download_bp)
     app.register_blueprint(library_bp)
     app.register_blueprint(invite_bp)
+    app.register_blueprint(reconnect_bp)
     app.register_blueprint(importer_bp)
     app.register_blueprint(scheduler_bp)
     app.register_blueprint(books_bp)

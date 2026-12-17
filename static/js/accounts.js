@@ -205,6 +205,87 @@ function setupAccountInviteModal() {
     });
 }
 
+// ── Passwordless Reconnect Link Modal ──
+
+let _currentAccountForReconnect = null;
+
+function _reconnectLinkIsActive(account) {
+    const expires = Number(account?.pending_reconnect_expires || 0);
+    return Boolean(account?.pending_reconnect_token) && expires > Date.now() / 1000;
+}
+
+function _showReconnectLink(url, expiresAt) {
+    const el = document.getElementById('reconnectLinkDisplay');
+    if (el) el.value = url;
+    const expiry = document.getElementById('reconnectLinkExpiry');
+    if (expiry) {
+        expiry.textContent = expiresAt ? 'Valid until ' + new Date(expiresAt * 1000).toLocaleString() : '';
+    }
+    document.getElementById('reconnectLinkSection')?.removeAttribute('style');
+    const gen = document.getElementById('generateReconnectSection');
+    if (gen) gen.style.display = 'none';
+}
+
+function _hideReconnectLink() {
+    const link = document.getElementById('reconnectLinkSection');
+    if (link) link.style.display = 'none';
+    document.getElementById('generateReconnectSection')?.removeAttribute('style');
+}
+
+async function openReconnectLinkModal(accountName) {
+    if (!accountName) return;
+    _currentAccountForReconnect = accountName;
+    try {
+        const accounts = await apiCall('/api/accounts');
+        const account = accounts[accountName];
+        if (!account) return;
+
+        document.getElementById('reconnectAccountName').textContent = accountName;
+        document.getElementById('reconnectDisplayName').textContent = accountName;
+        document.getElementById('reconnectRegion').textContent = String(account.region || '').toUpperCase();
+
+        if (_reconnectLinkIsActive(account)) {
+            const url = window.location.origin + '/reconnect/' + account.pending_reconnect_token;
+            _showReconnectLink(url, account.pending_reconnect_expires);
+        } else {
+            _hideReconnectLink();
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('reconnectLinkModal')).show();
+    } catch (err) {
+        showToast('Failed to load account details: ' + err.message, 'danger');
+    }
+}
+
+function setupReconnectLinkModal() {
+    document.getElementById('generateReconnectLinkBtn')?.addEventListener('click', async function () {
+        if (!_currentAccountForReconnect) return;
+        try {
+            const data = await apiCall(`/api/accounts/${encodeURIComponent(_currentAccountForReconnect)}/generate-reconnect-link`, { method: 'POST' });
+            _showReconnectLink(data.reconnect_url, data.expires_at);
+            showToast('Reconnect link generated!', 'success');
+        } catch (err) {
+            showToast('Failed to generate reconnect link: ' + err.message, 'danger');
+        }
+    });
+
+    document.getElementById('copyReconnectLinkBtn')?.addEventListener('click', function () {
+        const val = document.getElementById('reconnectLinkDisplay')?.value;
+        if (val) copyToClipboard(val, this);
+    });
+
+    document.getElementById('revokeReconnectLinkBtn')?.addEventListener('click', async function () {
+        if (!_currentAccountForReconnect) return;
+        if (!confirm('Revoke reconnect link?')) return;
+        try {
+            await apiCall(`/api/accounts/${encodeURIComponent(_currentAccountForReconnect)}/revoke-reconnect-link`, { method: 'POST' });
+            _hideReconnectLink();
+            showToast('Reconnect link revoked', 'success');
+        } catch (err) {
+            showToast('Failed to revoke reconnect link: ' + err.message, 'danger');
+        }
+    });
+}
+
 // ── Init event listeners that are needed on all pages ──
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -235,4 +316,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     setupAccountInviteModal();
+    setupReconnectLinkModal();
 });

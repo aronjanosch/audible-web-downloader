@@ -378,7 +378,7 @@ function _renderSettingsAccounts() {
         primary.type = 'button';
         if (h.state === 'err') {
             primary.textContent = 'Send reconnect link';
-            primary.addEventListener('click', () => openAccountInviteModal(name));
+            primary.addEventListener('click', () => openReconnectLinkModal(name));
         } else {
             primary.textContent = 'Reconnect';
             primary.addEventListener('click', () => authenticateAccount(name));
@@ -399,7 +399,7 @@ function _renderSettingsAccounts() {
             menu.append(li);
         };
         if (activeName !== name) item('Set as active', () => selectAccount(name));
-        item('Generate invite link', () => openAccountInviteModal(name));
+        item('Generate reconnect link', () => openReconnectLinkModal(name));
         item('Delete account', () => deleteAccount(name), true);
         more.append(moreBtn, menu);
         actions.append(primary, more);

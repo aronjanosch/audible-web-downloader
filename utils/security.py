@@ -132,9 +132,11 @@ def install_security(app, csrf):
             if request.method == "POST":
                 csrf.protect()
             return None
-        if endpoint.startswith("invite."):
-            # Invite routes must validate their invitation token. The registration
-            # POST is CSRF-protected; OAuth callbacks use one-time flow IDs.
+        if endpoint.startswith("invite.") or (
+            endpoint.startswith("reconnect.") and request.path.startswith("/reconnect/")
+        ):
+            # Invite/reconnect routes must validate their token. The registration
+            # POST is CSRF-protected; legacy OAuth callbacks use one-time flow IDs.
             if request.method not in {"GET", "HEAD", "OPTIONS"} and endpoint not in {
                 "invite.login_callback", "invite.account_login_callback"
             }:

@@ -199,6 +199,8 @@ def test_existing_v3_database_with_json_backups_upgrades_in_place(tmp_path, monk
         assert conn.execute('SELECT books_json FROM library_cache').fetchone()[0] == '[{"asin":"B001"}]'
         assert all(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone()
                    for name in ('users', 'account_books', 'abs_items'))
+        account_columns = {row['name'] for row in conn.execute('PRAGMA table_info(accounts)')}
+        assert {'pending_reconnect_token', 'pending_reconnect_expires'} <= account_columns
         assert backup.read_text() == '{"alice":{"region":"de","authenticated":true}}'
         db.migrate()
         assert [tuple(row) for row in conn.execute('SELECT * FROM books')] == before

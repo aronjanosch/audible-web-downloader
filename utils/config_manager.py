@@ -302,6 +302,9 @@ class ConfigManager:
         }
         if row["pending_invitation_token"]:
             account["pending_invitation_token"] = row["pending_invitation_token"]
+        if row["pending_reconnect_token"]:
+            account["pending_reconnect_token"] = row["pending_reconnect_token"]
+            account["pending_reconnect_expires"] = row["pending_reconnect_expires"]
 
         # Reconstruct the nested auto_download dict (matches old accounts.json shape)
         account["auto_download"] = {
@@ -324,8 +327,9 @@ class ConfigManager:
                  auto_dl_enabled, auto_dl_interval_hours,
                  auto_dl_default_library,
                  auto_dl_last_run, auto_dl_last_run_result,
-                 pending_invitation_token)
-            VALUES (?,?,?,?,?,?,?,?,?)
+                 pending_invitation_token,
+                 pending_reconnect_token, pending_reconnect_expires)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(name) DO UPDATE SET
                 region                   = excluded.region,
                 authenticated            = excluded.authenticated,
@@ -334,7 +338,9 @@ class ConfigManager:
                 auto_dl_default_library  = excluded.auto_dl_default_library,
                 auto_dl_last_run         = excluded.auto_dl_last_run,
                 auto_dl_last_run_result  = excluded.auto_dl_last_run_result,
-                pending_invitation_token = excluded.pending_invitation_token
+                pending_invitation_token = excluded.pending_invitation_token,
+                pending_reconnect_token  = excluded.pending_reconnect_token,
+                pending_reconnect_expires = excluded.pending_reconnect_expires
             """,
             (
                 name,
@@ -346,6 +352,8 @@ class ConfigManager:
                 auto_dl.get("last_run"),
                 auto_dl.get("last_run_result"),
                 data.get("pending_invitation_token"),
+                data.get("pending_reconnect_token"),
+                data.get("pending_reconnect_expires"),
             ),
         )
         # Replace rules: delete existing, re-insert in order

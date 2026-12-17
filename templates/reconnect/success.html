@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}Audible Reconnected{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block content %}
+<div class="sheet-stage">
+  <div class="sheet">
+    <div class="result-icon" aria-hidden="true">✓</div>
+    <h1 class="sheet-title">Audible reconnected</h1>
+    <p class="sheet-lead">The Audible connection for <strong>{{ account_name }}</strong> has been refreshed successfully.</p>
+    <div class="sheet-note">New purchases will download automatically again. You can close this page.</div>
+  </div>
+</div>
+{% endblock %}

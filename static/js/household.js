@@ -26,7 +26,7 @@
             body.append(el('b', null, title), el('div', 'sub', item.detail));
             const btn = el('button', 'btn', expired ? 'Send link' : 'Remind now');
             btn.type = 'button';
-            btn.addEventListener('click', () => openAccountInviteModal(item.name));
+            btn.addEventListener('click', () => openReconnectLinkModal(item.name));
             card.append(body, btn);
             root.append(card);
         });

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set hide_sidebar = true %}
+{% block title %}Reconnect Link Invalid{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block content %}
+<div class="sheet-stage">
+  <div class="sheet">
+    <div class="result-icon err" aria-hidden="true">✕</div>
+    <h1 class="sheet-title">Reconnect link invalid or expired</h1>
+    <p class="sheet-lead">This reconnect link is no longer valid.</p>
+    <div class="sheet-note">
+      <ul class="steps-list">
+        <li>The link has already been used</li>
+        <li>It has expired (links are valid for 7 days)</li>
+        <li>The household admin generated a newer link</li>
+      </ul>
+    </div>
+    <p class="sheet-lead">Ask the household admin for a fresh reconnect link.</p>
+  </div>
+</div>
+{% endblock %}
