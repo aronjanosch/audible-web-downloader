@@ -20,6 +20,7 @@ services:
       TZ: ${TZ:-UTC}
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (python -c "import secrets; print(secrets.token_urlsafe(48))")}
       # First boot only: omit ADMIN_PASSWORD to get generated credentials in config/initial-admin-credentials.json
+      AUTH_MODE: ${AUTH_MODE:-forms}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

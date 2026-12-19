@@ -70,8 +70,8 @@ def create_app():
 
     @app.context_processor
     def household_identity():
-        from utils.security import current_user
-        return {'household_user': current_user()}
+        from utils.security import auth_mode, current_user
+        return {'household_user': current_user(), 'external_auth': auth_mode() == 'external'}
 
     @app.cli.command('create-admin')
     def create_admin_command():

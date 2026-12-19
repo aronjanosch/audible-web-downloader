@@ -55,6 +55,7 @@ troubleshooting): **[docs/deployment.md](docs/deployment.md)**.
 | Variable | Default | Meaning |
 |---|---|---|
 | `SECRET_KEY` | required | Signs session cookies. |
+| `AUTH_MODE` | `forms` | `external` disables the in-app login; the reverse proxy (forward auth) authenticates and every request is the admin. Only expose the app through that proxy, and exempt `/invite/*`, `/reconnect/*` and `/healthz` from forward auth. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, generated | First-boot admin only. |
 | `SESSION_COOKIE_SECURE` | `1` | Cookies are HTTPS-only. Set `0` for plain HTTP on a trusted LAN. |
 | `TRUSTED_PROXIES` | `0` | Reverse-proxy hops to trust for `X-Forwarded-*` (needed for per-IP login rate limiting). |

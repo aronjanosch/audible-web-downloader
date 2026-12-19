@@ -70,10 +70,12 @@
             <button type="button" class="menu-item js-open-add-account-modal" id="addAccountBtn">Add Audible account</button>
             {% endif %}
             <button type="button" class="menu-item" id="themeToggleBtn" aria-label="Toggle dark mode"><i class="fas fa-moon" aria-hidden="true"></i> Toggle dark mode</button>
+            {% if not external_auth %}
             <form action="{{ url_for('security.logout') }}" method="post" class="m-0">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="menu-item">Sign out</button>
             </form>
+            {% endif %}
         </div>
     </div>
 </header>

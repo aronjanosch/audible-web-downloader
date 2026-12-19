@@ -3,7 +3,7 @@
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 
 from utils.security import (
-    _login_key, check_login_rate, login_user, verify_user,
+    _login_key, auth_mode, check_login_rate, login_user, verify_user,
 )
 
 security_bp = Blueprint("security", __name__)
@@ -11,11 +11,15 @@ security_bp = Blueprint("security", __name__)
 
 @security_bp.get("/login")
 def login_page():
+    if auth_mode() == "external":
+        return redirect(url_for("main.index"))
     return render_template("security/login.html", next=request.args.get("next", ""), hide_sidebar=True)
 
 
 @security_bp.post("/login")
 def login():
+    if auth_mode() == "external":
+        return jsonify(error="Password login is disabled (AUTH_MODE=external)"), 404
     attempts = current_app.extensions["login_attempts"]
     key = _login_key()
     if not check_login_rate(attempts, key):
@@ -37,5 +41,7 @@ def login():
 
 @security_bp.post("/logout")
 def logout():
+    if auth_mode() == "external":
+        return redirect(url_for("main.index"))
     session.clear()
     return redirect(url_for("security.login_page"))

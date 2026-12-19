@@ -22,6 +22,16 @@ LOGIN_ATTEMPTS = 5
 _attempt_lock = threading.Lock()
 
 
+def auth_mode() -> str:
+    """`forms` (default): household login. `external`: a reverse proxy in front
+    (forward auth, like Sonarr's "External") authenticates; every request that
+    reaches the app is treated as the admin."""
+    mode = (os.environ.get("AUTH_MODE") or "forms").strip().lower()
+    if mode not in ("forms", "external"):
+        raise RuntimeError("AUTH_MODE must be 'forms' or 'external'")
+    return mode
+
+
 def create_user(username: str, password: str, role: str, account_name: str | None = None) -> dict:
     username = (username or "").strip()
     if not 3 <= len(username) <= 80 or not username.replace("_", "").replace("-", "").isalnum():
@@ -41,6 +51,12 @@ def create_user(username: str, password: str, role: str, account_name: str | Non
 
 def current_user() -> dict | None:
     if hasattr(g, "household_user"):
+        return g.household_user
+    if auth_mode() == "external":
+        row = get_db().execute(
+            "SELECT id,username,role,account_name FROM users WHERE role='admin' ORDER BY id LIMIT 1"
+        ).fetchone()
+        g.household_user = dict(row) if row else None
         return g.household_user
     user_id = session.get("user_id")
     started = session.get("login_at", 0)
@@ -87,6 +103,10 @@ def bootstrap_admin() -> None:
         return
     from utils.constants import CONFIG_DIR
     username = os.environ.get("ADMIN_USERNAME") or "admin"
+    if auth_mode() == "external":
+        # No password is ever used; the proxy is the gatekeeper. Random and unrecorded.
+        create_user(username, secrets.token_urlsafe(36), "admin")
+        return
     if conn.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (username,)).fetchone():
         username = "household-owner"
     password = os.environ.get("ADMIN_PASSWORD") or None  # compose passes "" when unset

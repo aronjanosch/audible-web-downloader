@@ -99,6 +99,7 @@ Set `BIND_ADDRESS=0.0.0.0` and `SESSION_COOKIE_SECURE=0`. Do not do this over th
 | Variable | Default | Meaning |
 |---|---|---|
 | `SECRET_KEY` | — (required) | Signs sessions. 32+ random bytes recommended. |
+| `AUTH_MODE` | `forms` | `external` disables the in-app login; the reverse proxy (forward auth) authenticates and every request is the admin. Only expose the app through that proxy, and exempt `/invite/*`, `/reconnect/*` and `/healthz` from forward auth. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / generated | First-boot admin only. |
 | `SESSION_COOKIE_SECURE` | `1` | Set `0` only for plain-HTTP LAN use. |
 | `TRUSTED_PROXIES` | `0` | Number of reverse-proxy hops to trust for `X-Forwarded-*`. |
